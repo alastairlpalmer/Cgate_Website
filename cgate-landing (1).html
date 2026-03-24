@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CGate — Equine Livery Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Source+Sans+3:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --forest: #1B3A2D;
+    --sage: #6B8F71;
+    --sand: #D4C5A9;
+    --charcoal: #2C2C2C;
+    --saddle: #A0522D;
+    --parchment: #F7F5F0;
+    --light-sage: #E8EDE9;
+    --white: #FFFFFF;
+    --error: #C0392B;
+    --info: #2E86AB;
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; font-size: 16px; }
+
+  body {
+    font-family: 'Source Sans 3', sans-serif;
+    color: var(--charcoal);
+    background: var(--parchment);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── UTILITY ── */
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+
+  /* ── REVEAL ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(40px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes slideInLeft {
+    from { opacity: 0; transform: translateX(-60px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes slideInRight {
+    from { opacity: 0; transform: translateX(60px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes scaleIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes lineGrow {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  @keyframes counterUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+  @keyframes grain {
+    0%, 100% { transform: translate(0, 0); }
+    10% { transform: translate(-1%, -1%); }
+    20% { transform: translate(1%, 0%); }
+    30% { transform: translate(0%, 1%); }
+    40% { transform: translate(-1%, 1%); }
+    50% { transform: translate(1%, -1%); }
+    60% { transform: translate(-1%, 0%); }
+    70% { transform: translate(0%, -1%); }
+    80% { transform: translate(1%, 1%); }
+    90% { transform: translate(-1%, -1%); }
+  }
+
+  .reveal { opacity: 0; transform: translateY(48px); transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
+  .reveal.visible { opacity: 1; transform: translateY(0) scale(1) translateX(0); }
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+  .reveal-delay-4 { transition-delay: 0.4s; }
+  .reveal-delay-5 { transition-delay: 0.5s; }
+  /* Variant: scale up */
+  .reveal-scale { opacity: 0; transform: scale(0.92); transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+  .reveal-scale.visible { opacity: 1; transform: scale(1); }
+  /* Variant: slide from left */
+  .reveal-left { opacity: 0; transform: translateX(-60px); transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
+  .reveal-left.visible { opacity: 1; transform: translateX(0); }
+  /* Variant: slide from right */
+  .reveal-right { opacity: 0; transform: translateX(60px); transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
+  .reveal-right.visible { opacity: 1; transform: translateX(0); }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 20px 0;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    background: transparent;
+  }
+  nav.scrolled {
+    background: rgba(27, 58, 45, 0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    padding: 14px 0;
+    box-shadow: 0 1px 30px rgba(0,0,0,0.1);
+  }
+  nav .container {
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .nav-logo {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 700; font-size: 22px;
+    color: var(--white);
+    letter-spacing: -0.5px;
+    text-decoration: none;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .nav-logo svg { width: 28px; height: 28px; }
+  .nav-links { display: flex; align-items: center; gap: 36px; }
+  .nav-links a {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500;
+    color: rgba(255,255,255,0.75);
+    text-decoration: none;
+    letter-spacing: 0.3px;
+    transition: color 0.3s;
+  }
+  .nav-links a:hover { color: var(--white); }
+  .nav-cta {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 600;
+    color: var(--forest) !important;
+    background: var(--sand);
+    padding: 10px 24px;
+    border-radius: 6px;
+    text-decoration: none;
+    letter-spacing: 0.2px;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    opacity: 1 !important;
+  }
+  .nav-cta:hover {
+    background: var(--white);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    background: var(--forest);
+    display: flex; align-items: center;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 70% 40%, rgba(107,143,113,0.15) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 50% at 20% 80%, rgba(212,197,169,0.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .hero::after {
+    content: '';
+    position: absolute; inset: -50%;
+    width: 200%; height: 200%;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    animation: grain 8s steps(10) infinite;
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  .hero-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(107,143,113,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(107,143,113,0.04) 1px, transparent 1px);
+    background-size: 80px 80px;
+    pointer-events: none;
+  }
+
+  .hero-content {
+    position: relative; z-index: 2;
+    max-width: 720px;
+    animation: fadeUp 1s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+  }
+  .hero-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 500;
+    color: var(--sage);
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    margin-bottom: 28px;
+    display: flex; align-items: center; gap: 12px;
+    animation: fadeIn 0.8s 0.5s both;
+  }
+  .hero-label::before {
+    content: '';
+    width: 32px; height: 1px;
+    background: var(--sage);
+  }
+  .status-dot {
+    width: 6px; height: 6px;
+    background: var(--sage);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+    margin-left: 8px;
+  }
+  .hero h1 {
+    font-family: 'DM Sans', sans-serif;
+    font-size: clamp(42px, 5.5vw, 72px);
+    font-weight: 700;
+    color: var(--white);
+    line-height: 1.15;
+    letter-spacing: -2px;
+    margin-bottom: 28px;
+    animation: fadeUp 1s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both;
+  }
+  .hero-line { display: block; }
+  .hero-line--accent { color: var(--sand); }
+  .hero-line--accent .rotator-word { color: var(--sand); }
+
+  /* ── ROTATOR ── */
+  .rotator {
+    display: inline-block;
+    position: relative;
+    overflow: hidden;
+    vertical-align: bottom;
+    height: 1.12em;
+    /* width set by JS to widest word */
+  }
+  .rotator-track {
+    display: block;
+    position: relative;
+    height: 100%;
+  }
+  .rotator-word {
+    position: absolute;
+    left: 0; top: 0;
+    display: block;
+    white-space: nowrap;
+    color: inherit;
+    opacity: 0;
+    transform: translateY(100%);
+    transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .rotator-word.active {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .rotator-word.exit {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+
+  .hero-sub {
+    font-size: 18px;
+    color: rgba(255,255,255,0.6);
+    line-height: 1.65;
+    max-width: 520px;
+    margin-bottom: 44px;
+    font-weight: 300;
+    animation: fadeUp 1s cubic-bezier(0.16, 1, 0.3, 1) 0.6s both;
+  }
+  .hero-actions {
+    display: flex; align-items: center; gap: 20px;
+    animation: fadeUp 1s cubic-bezier(0.16, 1, 0.3, 1) 0.8s both;
+  }
+  .btn-primary {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 600;
+    color: var(--forest);
+    background: var(--sand);
+    padding: 16px 36px;
+    border-radius: 6px;
+    border: none; cursor: pointer;
+    letter-spacing: 0.2px;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-primary:hover {
+    background: var(--white);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+  }
+  .btn-secondary {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 500;
+    color: rgba(255,255,255,0.7);
+    background: transparent;
+    padding: 16px 28px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.15);
+    cursor: pointer;
+    letter-spacing: 0.2px;
+    transition: all 0.3s;
+    text-decoration: none;
+  }
+  .btn-secondary:hover {
+    border-color: rgba(255,255,255,0.4);
+    color: var(--white);
+    background: rgba(255,255,255,0.05);
+  }
+
+  /* Hero right side — floating dashboard preview */
+  .hero-visual {
+    position: absolute;
+    right: -40px; top: 50%; transform: translateY(-50%);
+    width: 520px;
+    animation: slideInRight 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.6s both;
+    pointer-events: none;
+  }
+  .dash-card {
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 16px;
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .dash-card:hover { transform: translateX(-8px); }
+  .dash-card-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 16px;
+  }
+  .dash-card-title {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 600;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .dash-card-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 500;
+    color: var(--sage);
+    background: rgba(107,143,113,0.15);
+    padding: 4px 10px;
+    border-radius: 4px;
+  }
+  .dash-horse-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .dash-horse-row:last-child { border-bottom: none; }
+  .dash-horse-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dash-horse-name {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 600;
+    color: var(--white);
+    flex: 1;
+  }
+  .dash-horse-location {
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 12px;
+    color: rgba(255,255,255,0.4);
+  }
+  .dash-horse-rate {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--sand);
+  }
+  .dash-invoice-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .dash-invoice-row:last-child { border-bottom: none; }
+  .dash-inv-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: rgba(255,255,255,0.6);
+  }
+  .dash-inv-amount {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px; font-weight: 500;
+    color: var(--white);
+  }
+  .dash-inv-status {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px; font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 4px;
+  }
+  .status-paid { background: rgba(107,143,113,0.2); color: var(--sage); }
+  .status-pending { background: rgba(212,197,169,0.2); color: var(--sand); }
+  .status-overdue { background: rgba(160,82,45,0.2); color: var(--saddle); }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    background: var(--white);
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+    padding: 56px 0;
+    position: relative;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+  }
+  .stat-item {
+    text-align: center;
+    padding: 0 24px;
+    position: relative;
+  }
+  .stat-item:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 50%;
+    transform: translateY(-50%);
+    width: 1px; height: 48px;
+    background: rgba(0,0,0,0.08);
+  }
+  .stat-number {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 42px; font-weight: 700;
+    color: var(--forest);
+    letter-spacing: -1.5px;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .stat-label {
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 13px;
+    color: var(--sage);
+    font-weight: 400;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── FEATURES ── */
+  .features {
+    padding: 80px 0;
+    background: var(--parchment);
+    position: relative;
+  }
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 500;
+    color: var(--sage);
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .section-label::before {
+    content: '';
+    width: 24px; height: 1px;
+    background: var(--sage);
+  }
+  .section-title {
+    font-family: 'DM Sans', sans-serif;
+    font-size: clamp(32px, 3.5vw, 48px);
+    font-weight: 700;
+    color: var(--forest);
+    letter-spacing: -1.5px;
+    line-height: 1.1;
+    margin-bottom: 20px;
+    max-width: 600px;
+  }
+  .section-sub {
+    font-size: 17px;
+    color: rgba(44,44,44,0.6);
+    line-height: 1.65;
+    max-width: 500px;
+    margin-bottom: 64px;
+    font-weight: 300;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  .feature-card {
+    background: var(--white);
+    border: 1px solid rgba(0,0,0,0.05);
+    border-radius: 8px;
+    padding: 36px 32px;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    overflow: hidden;
+  }
+  .feature-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--sage);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .feature-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 48px rgba(27,58,45,0.08);
+    border-color: rgba(107,143,113,0.15);
+  }
+  .feature-card:hover::before { transform: scaleX(1); }
+  .feature-icon {
+    width: 44px; height: 44px;
+    background: var(--light-sage);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 24px;
+    transition: background 0.3s;
+  }
+  .feature-card:hover .feature-icon { background: var(--forest); }
+  .feature-icon svg {
+    width: 22px; height: 22px;
+    stroke: var(--forest);
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke 0.3s;
+  }
+  .feature-card:hover .feature-icon svg { stroke: var(--white); }
+  .feature-card h3 {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 18px; font-weight: 700;
+    color: var(--forest);
+    margin-bottom: 10px;
+    letter-spacing: -0.3px;
+  }
+  .feature-card p {
+    font-size: 14px;
+    color: rgba(44,44,44,0.6);
+    line-height: 1.6;
+  }
+
+  /* ── HOW IT WORKS ── */
+  .how-it-works {
+    padding: 80px 0;
+    background: var(--forest);
+    position: relative;
+    overflow: hidden;
+  }
+  .how-it-works::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 80% 20%, rgba(107,143,113,0.1) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .how-it-works .section-label { color: rgba(255,255,255,0.4); }
+  .how-it-works .section-label::before { background: rgba(255,255,255,0.2); }
+  .how-it-works .section-title { color: var(--white); }
+  .how-it-works .section-sub { color: rgba(255,255,255,0.45); }
+
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    position: relative;
+    perspective: 1200px;
+  }
+  .step {
+    position: relative;
+    padding: 32px 28px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 8px;
+    opacity: 0;
+    transform: rotateX(35deg) translateY(40px) scale(0.94);
+    transform-origin: top center;
+    transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.4s ease;
+  }
+  .step.visible {
+    opacity: 1;
+    transform: rotateX(0deg) translateY(0) scale(1);
+  }
+  .step:hover {
+    background: rgba(255,255,255,0.07);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.15);
+    transform: rotateX(0deg) translateY(-4px) scale(1);
+  }
+  .step:nth-child(1) { transition-delay: 0s; }
+  .step:nth-child(2) { transition-delay: 0.15s; }
+  .step:nth-child(3) { transition-delay: 0.3s; }
+  .step-number {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 56px; font-weight: 700;
+    color: rgba(255,255,255,0.06);
+    line-height: 1;
+    margin-bottom: 20px;
+    letter-spacing: -3px;
+  }
+  .step h3 {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 20px; font-weight: 700;
+    color: var(--white);
+    margin-bottom: 12px;
+    letter-spacing: -0.3px;
+  }
+  .step p {
+    font-size: 14px;
+    color: rgba(255,255,255,0.45);
+    line-height: 1.65;
+  }
+  .step-line {
+    display: none;
+  }
+
+  /* ── PRICING PREVIEW ── */
+  .pricing {
+    padding: 80px 0;
+    background: var(--white);
+  }
+  .pricing-table {
+    max-width: 680px;
+    margin: 0 auto;
+    background: var(--parchment);
+    border: 1px solid rgba(0,0,0,0.06);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .pricing-header {
+    display: grid;
+    grid-template-columns: 1fr 120px 100px;
+    padding: 16px 28px;
+    background: var(--forest);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px; font-weight: 600;
+    color: rgba(255,255,255,0.6);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .pricing-row {
+    display: grid;
+    grid-template-columns: 1fr 120px 100px;
+    padding: 16px 28px;
+    border-bottom: 1px solid rgba(0,0,0,0.04);
+    align-items: center;
+    transition: background 0.2s;
+  }
+  .pricing-row:hover { background: var(--light-sage); }
+  .pricing-row:last-child { border-bottom: none; }
+  .pricing-type {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 600;
+    color: var(--forest);
+  }
+  .pricing-rate {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    color: var(--charcoal);
+  }
+  .pricing-period {
+    font-size: 13px;
+    color: rgba(44,44,44,0.5);
+    text-align: right;
+  }
+
+  /* ── FIELD TRACKING ── */
+  .field-section { padding: 80px 0; text-align: center; background: var(--parchment); }
+  .field-section-inner { max-width: 800px; margin: 0 auto; }
+  .field-section .section-label { justify-content: center; }
+  .field-section .section-heading {
+    font-family: 'DM Sans', sans-serif;
+    font-size: clamp(26px, 4.5vw, 44px); font-weight: 700;
+    color: var(--forest); line-height: 1.1; margin-bottom: 18px; letter-spacing: -1.5px;
+  }
+  .field-section .section-subtitle {
+    font-size: 15px; font-weight: 300; line-height: 1.7;
+    color: rgba(44,44,44,0.55); max-width: 500px; margin: 0 auto 50px;
+  }
+  .map-frame {
+    background: var(--white); border-radius: 14px;
+    box-shadow: 0 2px 20px rgba(30,50,38,0.08), 0 1px 3px rgba(30,50,38,0.04);
+    overflow: hidden; text-align: left;
+  }
+  .map-topbar {
+    background: var(--forest); padding: 11px 18px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .topbar-dots { display: flex; gap: 5px; }
+  .topbar-dots span { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.15); }
+  .topbar-title { font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.78); letter-spacing: 0.03em; }
+  .topbar-stats { display: flex; gap: 20px; }
+  .topbar-stat { font-family: 'Source Sans 3', sans-serif; font-size: 11px; color: rgba(255,255,255,0.42); }
+  .topbar-stat strong { color: rgba(255,255,255,0.85); font-weight: 500; }
+  .map-area { position: relative; background: #eeeae2; padding: 18px; }
+  .map-area svg { width: 100%; height: auto; display: block; overflow: visible; }
+  @keyframes fill-pulse {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
+  }
+  @keyframes glow-pulse {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+  @keyframes horse-wave {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.7); }
+  }
+  .fh { pointer-events: none; opacity: 0; }
+  .bb { pointer-events: none; }
+  .gb { pointer-events: none; opacity: 0; }
+  .fb { cursor: pointer; }
+  .fh.active { animation: fill-pulse 2.2s ease-in-out infinite; }
+  .gb.active { animation: glow-pulse 1.9s ease-in-out infinite; }
+  .horse-group.active circle {
+    animation: horse-wave 1.9s ease-in-out infinite;
+    transform-box: fill-box; transform-origin: center;
+  }
+  .horse-group.active circle:nth-child(2)  { animation-delay: 0.18s; }
+  .horse-group.active circle:nth-child(3)  { animation-delay: 0.36s; }
+  .horse-group.active circle:nth-child(4)  { animation-delay: 0.54s; }
+  .horse-group.active circle:nth-child(5)  { animation-delay: 0.72s; }
+  .horse-group.active circle:nth-child(6)  { animation-delay: 0.22s; }
+  .horse-group.active circle:nth-child(7)  { animation-delay: 0.40s; }
+  .horse-group.active circle:nth-child(8)  { animation-delay: 0.58s; }
+  .horse-group.active circle:nth-child(9)  { animation-delay: 0.12s; }
+  .horse-group.active circle:nth-child(10) { animation-delay: 0.30s; }
+  .horse-group.active circle:nth-child(11) { animation-delay: 0.48s; }
+  .horse-group.active circle:nth-child(12) { animation-delay: 0.66s; }
+  .field-tooltip {
+    position: absolute;
+    background: var(--forest); color: #fff;
+    padding: 12px 15px; border-radius: 9px;
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 12px; pointer-events: none;
+    opacity: 0; z-index: 30; min-width: 172px;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.26);
+    transform: translate(-50%, calc(-100% - 16px));
+    transition: opacity 0.12s ease;
+    white-space: nowrap;
+  }
+  .field-tooltip.visible { opacity: 1; }
+  .field-tooltip::after {
+    content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+    border: 6px solid transparent; border-top-color: var(--forest);
+  }
+  .tt-name {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500; font-size: 13px; color: #7ecf96;
+    margin-bottom: 8px; padding-bottom: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.09);
+  }
+  .tt-name.warm { color: var(--sand); }
+  .tt-row {
+    display: flex; justify-content: space-between; gap: 16px;
+    margin-top: 5px; color: rgba(255,255,255,0.46); font-size: 11.5px;
+  }
+  .tt-row span:last-child { color: rgba(255,255,255,0.9); font-weight: 500; }
+  .map-legend {
+    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    padding: 10px 18px; background: var(--white); border-top: 1px solid rgba(0,0,0,0.04);
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 11.5px; color: rgba(44,44,44,0.55);
+  }
+  .legend-tag { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.13em; color: rgba(44,44,44,0.35); font-weight: 500; margin-right: 4px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .leg-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .leg-gate { width: 11px; height: 7px; background: #243020; border-radius: 1.5px; display: inline-block; }
+
+  /* ── BILLING & OWNERSHIP ── */
+  .billing {
+    padding: 80px 0;
+    background: var(--white);
+    position: relative;
+  }
+  .billing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    position: relative;
+  }
+  .billing-card {
+    background: var(--parchment);
+    border: 1px solid rgba(0,0,0,0.05);
+    border-radius: 8px;
+    padding: 36px 32px;
+    position: relative;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .billing-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 48px rgba(27,58,45,0.06);
+    border-color: rgba(107,143,113,0.15);
+  }
+  .billing-icon {
+    width: 48px; height: 48px;
+    background: var(--light-sage);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 24px;
+    position: relative;
+  }
+  .billing-icon svg {
+    width: 24px; height: 24px;
+    stroke: var(--forest);
+    fill: none;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .billing-card h3 {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 18px; font-weight: 700;
+    color: var(--forest);
+    margin-bottom: 12px;
+    letter-spacing: -0.3px;
+  }
+  .billing-card p {
+    font-size: 14px;
+    color: rgba(44,44,44,0.55);
+    line-height: 1.65;
+  }
+  /* Connecting flow line */
+  .billing-flow {
+    position: absolute;
+    top: 72px;
+    left: calc(33.333% + 12px);
+    right: calc(33.333% + 12px);
+    height: 1px;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .billing-flow::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, var(--sand), var(--sage), var(--sand));
+    opacity: 0.35;
+  }
+  .billing-flow-dot {
+    position: absolute;
+    top: -3px;
+    width: 7px; height: 7px;
+    background: var(--sand);
+    border-radius: 50%;
+    opacity: 0.5;
+  }
+  .billing-flow-dot:first-child { left: 0; }
+  .billing-flow-dot:last-child { right: 0; }
+  .billing-step-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--sage);
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  /* ── INVOICE PREVIEW ── */
+  .invoice-preview {
+    max-width: 400px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .invoice-card {
+    background: var(--parchment);
+    border: 1px solid rgba(0,0,0,0.06);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .invoice-card-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 20px;
+    background: var(--forest);
+  }
+  .invoice-card-title {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px; font-weight: 600;
+    color: rgba(255,255,255,0.6);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .invoice-card-total {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 500;
+    color: var(--sage);
+    background: rgba(107,143,113,0.15);
+    padding: 3px 10px;
+    border-radius: 4px;
+  }
+  .invoice-card-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 20px;
+    border-bottom: 1px solid rgba(0,0,0,0.04);
+  }
+  .invoice-card-row:last-child { border-bottom: none; }
+  .invoice-card-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: rgba(44,44,44,0.5);
+  }
+  .invoice-card-amount {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px; font-weight: 500;
+    color: var(--charcoal);
+  }
+  .invoice-card-status {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px; font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 4px;
+  }
+  .invoice-paid { background: rgba(107,143,113,0.15); color: var(--sage); }
+  .invoice-pending { background: rgba(212,197,169,0.3); color: #9a8a5a; }
+  .invoice-overdue { background: rgba(160,82,45,0.12); color: var(--saddle); }
+
+  /* ── CONTACT FORM ── */
+  .contact-form-card {
+    background: var(--white);
+    border: 1px solid rgba(0,0,0,0.06);
+    border-radius: 8px;
+    padding: 36px 32px;
+    text-align: left;
+    margin-top: 40px;
+    max-width: 520px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .cform-row { margin-bottom: 18px; }
+  .cform-row-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .cform-label {
+    display: block;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 600;
+    color: var(--forest);
+    margin-bottom: 7px;
+    letter-spacing: 0.2px;
+  }
+  .cform-input, .cform-textarea {
+    width: 100%;
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 14px;
+    color: var(--charcoal);
+    background: var(--parchment);
+    border: 1px solid rgba(0,0,0,0.08);
+    border-radius: 6px;
+    padding: 12px 14px;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .cform-input:focus, .cform-textarea:focus {
+    border-color: var(--sage);
+    box-shadow: 0 0 0 3px rgba(107,143,113,0.1);
+  }
+  .cform-input::placeholder, .cform-textarea::placeholder {
+    color: rgba(44,44,44,0.28);
+  }
+  .cform-textarea { resize: vertical; min-height: 100px; }
+  .cform-submit { margin-top: 4px; }
+  .cform-note {
+    font-size: 12px;
+    color: rgba(44,44,44,0.35);
+    text-align: center;
+    margin-top: 14px;
+  }
+  .cform-success {
+    display: none;
+    text-align: center;
+    padding: 40px 20px;
+    max-width: 520px;
+    margin: 40px auto 0;
+  }
+  .cform-success.active { display: block; }
+  .cform-success h3 {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 22px; font-weight: 700;
+    color: var(--forest);
+    margin: 16px 0 8px;
+  }
+  .cform-success p {
+    font-size: 14px;
+    color: rgba(44,44,44,0.5);
+    line-height: 1.6;
+  }
+  .cform-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  @media (max-width: 768px) {
+    .cform-row-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ── CONTACT / CTA ── */
+  .contact {
+    padding: 80px 0;
+    background: var(--parchment);
+    position: relative;
+  }
+  .cta-headline {
+    font-family: 'DM Sans', sans-serif;
+    font-size: clamp(32px, 3.8vw, 48px);
+    font-weight: 700;
+    color: var(--forest);
+    letter-spacing: -1.5px;
+    line-height: 1.15;
+    margin-bottom: 20px;
+  }
+  .typewriter-slot {
+    display: inline;
+    position: relative;
+  }
+  .typewriter-text {
+    /* inherits headline styles */
+  }
+  .typewriter-cursor {
+    display: inline-block;
+    width: 2.5px;
+    height: 0.85em;
+    background: var(--sage);
+    margin-left: 2px;
+    vertical-align: text-bottom;
+    border-radius: 1px;
+    animation: cursorBlink 0.6s step-end infinite;
+  }
+  .typewriter-cursor.hidden {
+    animation: none;
+    opacity: 0;
+  }
+  @keyframes cursorBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+  .cta-sub {
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 17px;
+    color: rgba(44,44,44,0.55);
+    line-height: 1.65;
+    max-width: 460px;
+    margin: 0 auto 48px;
+    font-weight: 300;
+  }
+  .btn-cta {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px; font-weight: 600;
+    color: var(--forest);
+    background: var(--sand);
+    padding: 18px 48px;
+    border-radius: 6px;
+    border: none; cursor: pointer;
+    letter-spacing: 0.2px;
+    text-decoration: none;
+    display: inline-block;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .btn-cta:hover {
+    background: #c4b78a;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(27,58,45,0.12);
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--forest);
+    padding: 56px 0 32px;
+    position: relative;
+  }
+  .footer-top {
+    display: flex; justify-content: space-between; align-items: start;
+    padding-bottom: 40px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    margin-bottom: 32px;
+  }
+  .footer-brand {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 20px; font-weight: 700;
+    color: var(--white);
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .footer-brand svg { width: 24px; height: 24px; }
+  .footer-tagline {
+    font-size: 14px;
+    color: rgba(255,255,255,0.35);
+    max-width: 280px;
+    line-height: 1.5;
+  }
+  .footer-links {
+    display: flex; gap: 48px;
+  }
+  .footer-col h4 {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px; font-weight: 600;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .footer-col a {
+    display: block;
+    font-size: 14px;
+    color: rgba(255,255,255,0.5);
+    text-decoration: none;
+    margin-bottom: 10px;
+    transition: color 0.2s;
+  }
+  .footer-col a:hover { color: var(--white); }
+  .footer-bottom {
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .footer-copy {
+    font-size: 12px;
+    color: rgba(255,255,255,0.25);
+  }
+  .footer-legal {
+    display: flex; gap: 24px;
+  }
+  .footer-legal a {
+    font-size: 12px;
+    color: rgba(255,255,255,0.25);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .footer-legal a:hover { color: rgba(255,255,255,0.5); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1024px) {
+    .hero-visual { display: none; }
+    .hero-content { max-width: 600px; }
+  }
+  @media (max-width: 768px) {
+    .nav-links a:not(.nav-cta) { display: none; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 32px; }
+    .stat-item:nth-child(2)::after { display: none; }
+    .features-grid { grid-template-columns: 1fr; gap: 16px; }
+    .billing-grid { grid-template-columns: 1fr; gap: 16px; }
+    .billing-flow { display: none; }
+    .steps-grid { grid-template-columns: 1fr; gap: 16px; }
+    .step-line { display: none; }
+    .footer-top { flex-direction: column; gap: 32px; }
+    .footer-links { gap: 32px; }
+    .form-row-grid { grid-template-columns: 1fr; }
+    .pricing-header, .pricing-row { grid-template-columns: 1fr 100px 80px; }
+    .hero h1 { letter-spacing: -1px; }
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="nav">
+  <div class="container">
+    <a href="#" class="nav-logo">
+      <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M17 3.5C17 3.5 5 3.5 5 14C5 24.5 17 24.5 17 24.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <line x1="14" y1="9.5" x2="25" y2="9.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.6"/>
+        <line x1="14" y1="14" x2="25" y2="14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.6"/>
+        <line x1="14" y1="18.5" x2="25" y2="18.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.6"/>
+      </svg>
+      CGate
+    </a>
+    <div class="nav-links">
+      <a href="#contact" class="nav-cta">Get in touch</a>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="container" style="position:relative; z-index:2; display:flex; align-items:center; min-height:100vh;">
+    <div class="hero-content">
+      <div class="hero-label">Equine livery management <span class="status-dot"></span></div>
+      <h1><span class="hero-line">Every <span class="rotator" data-rotator="0"><span class="rotator-track"><span class="rotator-word">horse.</span><span class="rotator-word">yearling.</span><span class="rotator-word">mare.</span><span class="rotator-word">foal.</span><span class="rotator-word">stallion.</span></span></span></span><span class="hero-line">Every <span class="rotator" data-rotator="1"><span class="rotator-track"><span class="rotator-word">field.</span><span class="rotator-word">stable.</span><span class="rotator-word">paddock.</span><span class="rotator-word">yard.</span><span class="rotator-word">herd.</span><span class="rotator-word">barn.</span><span class="rotator-word">vet bill.</span></span></span></span><span class="hero-line hero-line--accent">Every <span class="rotator" data-rotator="2"><span class="rotator-track"><span class="rotator-word">invoice.</span><span class="rotator-word">payment.</span><span class="rotator-word">owner.</span><span class="rotator-word">charge.</span></span></span></span></h1>
+      <p class="hero-sub">Placement tracking, owner management, and automated billing — built for professional yards and studs running complex operations.</p>
+      <div class="hero-actions">
+        <a href="#contact" class="btn-primary">Book a demo</a>
+        <a href="#features" class="btn-secondary">See the features</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+
+<!-- FEATURES -->
+<section class="features" id="features">
+  <div class="container">
+    <div class="section-label reveal">Platform</div>
+    <h2 class="section-title reveal reveal-delay-1">Built for how yards actually operate</h2>
+    <p class="section-sub reveal reveal-delay-2">Not a generic farm tool with a horse icon bolted on. CGate is purpose-built for livery operations at scale.</p>
+
+    <div class="features-grid">
+      <div class="feature-card reveal-left">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        </div>
+        <h3>Placement tracking</h3>
+        <p>Real-time view of every horse across sites, fields, and stables. Move horses between locations with full audit history.</p>
+      </div>
+      <div class="feature-card reveal reveal-delay-1">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <h3>Owner management</h3>
+        <p>Manage complex ownership structures. Multiple horses per owner, shared ownership, training accounts — all linked.</p>
+      </div>
+      <div class="feature-card reveal-right reveal-delay-2">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+        </div>
+        <h3>Automated invoicing</h3>
+        <p>Monthly invoices generated from placement data. Variable rates, extras, credits — calculated and exported as PDF.</p>
+      </div>
+      <div class="feature-card reveal-left reveal-delay-1">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        </div>
+        <h3>Health records</h3>
+        <p>Vaccination schedules, farrier visits, and vet records per horse. Automated reminders before appointments are due.</p>
+      </div>
+      <div class="feature-card reveal reveal-delay-2">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        <h3>Email notifications</h3>
+        <p>Overdue payment reminders, vaccination alerts, and farrier scheduling — sent automatically. No chasing required.</p>
+      </div>
+      <div class="feature-card reveal-right reveal-delay-3">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+        </div>
+        <h3>Multi-site support</h3>
+        <p>Run multiple yards from one account. Separate sites, shared owners, consolidated reporting. Built for growing operations.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-it-works" id="how-it-works">
+  <div class="container">
+    <div class="section-label reveal">Process</div>
+    <h2 class="section-title reveal reveal-delay-1">Running in days, not months</h2>
+    <p class="section-sub reveal reveal-delay-2">Import your existing data, configure your rates, start tracking and streamlining your business.</p>
+
+    <div class="steps-grid">
+      <div class="step">
+        <div class="step-number">01</div>
+        <h3>Import and configure</h3>
+        <p>CSV import of horses, owners, and locations. Set your sites, fields, rate types, and business details. We handle migration from spreadsheets and legacy systems.</p>
+      </div>
+      <div class="step">
+        <div class="step-number">02</div>
+        <h3>Track placements</h3>
+        <p>Log where each horse is, at what rate, from what date. Move them between locations as needed — the billing follows automatically.</p>
+      </div>
+      <div class="step">
+        <div class="step-number">03</div>
+        <h3>Invoice and collect</h3>
+        <p>Generate monthly invoices with one click. Extras, credits, and variable rates all calculated. Export to PDF, send to owners, track payments.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="pricing" id="pricing">
+  <div class="container">
+    <div style="text-align:center; margin-bottom:56px;">
+      <div class="section-label reveal" style="justify-content:center;">Standard rates</div>
+      <h2 class="section-title reveal reveal-delay-1" style="margin:0 auto 16px; text-align:center; max-width:500px;">Flexible rate structures</h2>
+      <p class="section-sub reveal reveal-delay-2" style="margin:0 auto; text-align:center;">Configure any rate type to match your yard. Here's what a typical setup looks like.</p>
+    </div>
+    <div class="pricing-table reveal-scale">
+      <div class="pricing-header">
+        <span>Livery type</span>
+        <span>Daily rate</span>
+        <span style="text-align:right;">Per month</span>
+      </div>
+      <div class="pricing-row">
+        <span class="pricing-type">Grass livery</span>
+        <span class="pricing-rate">£5.00/day</span>
+        <span class="pricing-period">~£155</span>
+      </div>
+      <div class="pricing-row">
+        <span class="pricing-type">Horse grazing</span>
+        <span class="pricing-rate">£6.00/day</span>
+        <span class="pricing-period">~£186</span>
+      </div>
+      <div class="pricing-row">
+        <span class="pricing-type">Premium grass</span>
+        <span class="pricing-rate">£7.00/day</span>
+        <span class="pricing-period">~£217</span>
+      </div>
+      <div class="pricing-row">
+        <span class="pricing-type">Mare and foal</span>
+        <span class="pricing-rate">£10.00/day</span>
+        <span class="pricing-period">~£310</span>
+      </div>
+      <div class="pricing-row">
+        <span class="pricing-type">Stabled</span>
+        <span class="pricing-rate">£24.00/day</span>
+        <span class="pricing-period">~£744</span>
+      </div>
+    </div>
+    <p style="text-align:center; font-size:13px; color:rgba(44,44,44,0.4); margin-top:20px;" class="reveal">Rates are fully configurable. Add, rename, or adjust rate types at any time.</p>
+  </div>
+</section>
+
+<!-- FIELD TRACKING -->
+<section class="field-section" id="field-tracking">
+  <div class="container">
+    <div class="field-section-inner">
+
+      <div class="section-label reveal" style="justify-content:center;">Field &amp; herd tracking</div>
+      <h2 class="section-heading reveal reveal-delay-1">Know exactly where every horse is</h2>
+      <p class="section-subtitle reveal reveal-delay-2">Map your yard's fields, assign herds, and log movements between paddocks — real time, no whiteboard needed.</p>
+
+      <div class="map-frame reveal-scale">
+
+        <div class="map-topbar">
+          <div class="topbar-left">
+            <div class="topbar-dots"><span></span><span></span><span></span></div>
+            <div class="topbar-title">Stud — Field overview</div>
+          </div>
+          <div class="topbar-stats">
+            <div class="topbar-stat"><strong>34</strong> horses</div>
+            <div class="topbar-stat"><strong>5</strong> paddocks</div>
+            <div class="topbar-stat"><strong>1</strong> movement today</div>
+          </div>
+        </div>
+
+        <div class="map-area" id="mapArea">
+          <svg viewBox="0 0 580 344" id="fieldMap" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <filter id="glow-f" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse">
+                <path d="M22 0 L0 0 0 22" fill="none" stroke="#c4c0b6" stroke-width="0.3" opacity="0.7"/>
+              </pattern>
+            </defs>
+            <rect width="580" height="344" fill="url(#grid)"/>
+            <rect width="580" height="344" fill="rgba(238,234,226,0.22)"/>
+            <polygon class="fb" id="fb-0" points="40,28 232,22 232,165 36,165" fill="rgba(64,104,78,0.10)"/>
+            <polygon class="fb" id="fb-1" points="232,22 400,26 400,165 232,165" fill="rgba(75,112,62,0.11)"/>
+            <polygon class="fb" id="fb-2" points="400,26 546,30 548,165 400,165" fill="rgba(64,104,78,0.09)"/>
+            <polygon class="fb" id="fb-3" points="36,165 232,165 232,306 38,310" fill="rgba(105,78,52,0.09)"/>
+            <polygon class="fb" id="fb-4" points="232,165 548,165 544,308 232,306" fill="rgba(64,104,78,0.10)"/>
+            <polygon class="fh" id="fh-0" points="40,28 232,22 232,165 36,165" fill="rgba(106,205,132,0.17)"/>
+            <polygon class="fh" id="fh-1" points="232,22 400,26 400,165 232,165" fill="rgba(106,205,132,0.17)"/>
+            <polygon class="fh" id="fh-2" points="400,26 546,30 548,165 400,165" fill="rgba(106,205,132,0.17)"/>
+            <polygon class="fh" id="fh-3" points="36,165 232,165 232,306 38,310" fill="rgba(192,145,88,0.15)"/>
+            <polygon class="fh" id="fh-4" points="232,165 548,165 544,308 232,306" fill="rgba(106,205,132,0.17)"/>
+            <polygon class="bb" points="40,28 232,22 232,165 36,165" fill="none" stroke="#90ae9a" stroke-width="1.1"/>
+            <polygon class="bb" points="232,22 400,26 400,165 232,165" fill="none" stroke="#90ae9a" stroke-width="1.1"/>
+            <polygon class="bb" points="400,26 546,30 548,165 400,165" fill="none" stroke="#90ae9a" stroke-width="1.1"/>
+            <polygon class="bb" points="36,165 232,165 232,306 38,310" fill="none" stroke="#90ae9a" stroke-width="1.1"/>
+            <polygon class="bb" points="232,165 548,165 544,308 232,306" fill="none" stroke="#90ae9a" stroke-width="1.1"/>
+            <polygon class="gb" id="gb-0" points="40,28 232,22 232,165 36,165" fill="none" stroke="#78d48a" stroke-width="2.8" filter="url(#glow-f)"/>
+            <polygon class="gb" id="gb-1" points="232,22 400,26 400,165 232,165" fill="none" stroke="#78d48a" stroke-width="2.8" filter="url(#glow-f)"/>
+            <polygon class="gb" id="gb-2" points="400,26 546,30 548,165 400,165" fill="none" stroke="#78d48a" stroke-width="2.8" filter="url(#glow-f)"/>
+            <polygon class="gb" id="gb-3" points="36,165 232,165 232,306 38,310" fill="none" stroke="#d4a060" stroke-width="2.8" filter="url(#glow-f)"/>
+            <polygon class="gb" id="gb-4" points="232,165 548,165 544,308 232,306" fill="none" stroke="#78d48a" stroke-width="2.8" filter="url(#glow-f)"/>
+            <g id="horses-0" class="horse-group"><circle cx="68" cy="50" r="3.0" fill="#3e5e4a"/><circle cx="115" cy="35" r="2.6" fill="#3e5e4a"/><circle cx="163" cy="43" r="3.2" fill="#3e5e4a"/><circle cx="198" cy="76" r="2.8" fill="#3e5e4a"/><circle cx="185" cy="120" r="3.0" fill="#3e5e4a"/><circle cx="136" cy="144" r="2.6" fill="#3e5e4a"/><circle cx="74" cy="130" r="3.2" fill="#3e5e4a"/></g>
+            <g id="horses-1" class="horse-group"><circle cx="256" cy="46" r="3.0" fill="#425f44"/><circle cx="305" cy="34" r="2.6" fill="#425f44"/><circle cx="360" cy="50" r="3.2" fill="#425f44"/><circle cx="382" cy="112" r="2.8" fill="#425f44"/><circle cx="292" cy="136" r="3.0" fill="#425f44"/></g>
+            <g id="horses-2" class="horse-group"><circle cx="424" cy="56" r="3.0" fill="#3e5e4a"/><circle cx="477" cy="41" r="2.6" fill="#3e5e4a"/><circle cx="514" cy="96" r="3.2" fill="#3e5e4a"/><circle cx="494" cy="150" r="2.8" fill="#3e5e4a"/></g>
+            <g id="horses-3" class="horse-group"><circle cx="70" cy="196" r="3.0" fill="#7d5e3c"/><circle cx="130" cy="184" r="2.6" fill="#7d5e3c"/><circle cx="194" cy="200" r="3.2" fill="#7d5e3c"/><circle cx="210" cy="252" r="2.8" fill="#7d5e3c"/><circle cx="160" cy="280" r="3.0" fill="#7d5e3c"/><circle cx="84" cy="272" r="2.6" fill="#7d5e3c"/></g>
+            <g id="horses-4" class="horse-group"><circle cx="262" cy="193" r="3.0" fill="#3e5e4a"/><circle cx="322" cy="180" r="2.6" fill="#3e5e4a"/><circle cx="392" cy="186" r="3.2" fill="#3e5e4a"/><circle cx="454" cy="194" r="2.8" fill="#3e5e4a"/><circle cx="505" cy="180" r="3.0" fill="#3e5e4a"/><circle cx="526" cy="238" r="2.6" fill="#3e5e4a"/><circle cx="492" cy="274" r="3.2" fill="#3e5e4a"/><circle cx="430" cy="286" r="2.8" fill="#3e5e4a"/><circle cx="366" cy="275" r="3.0" fill="#3e5e4a"/><circle cx="300" cy="262" r="2.6" fill="#3e5e4a"/><circle cx="260" cy="244" r="3.2" fill="#3e5e4a"/><circle cx="308" cy="225" r="2.8" fill="#3e5e4a"/></g>
+            <rect x="229" y="85" width="6" height="10" rx="1.5" fill="#243020"/>
+            <rect x="397" y="88" width="6" height="10" rx="1.5" fill="#243020"/>
+            <rect x="127" y="162" width="10" height="6" rx="1.5" fill="#243020"/>
+            <rect x="311" y="162" width="10" height="6" rx="1.5" fill="#243020"/>
+            <rect x="469" y="162" width="10" height="6" rx="1.5" fill="#243020"/>
+            <rect x="229" y="231" width="6" height="10" rx="1.5" fill="#243020"/>
+            <rect x="33" y="90" width="6" height="10" rx="1.5" fill="#243020"/>
+            <rect x="383" y="302" width="10" height="6" rx="1.5" fill="#243020"/>
+            <text x="113" y="91" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="8" fill="#3a5a47" font-weight="500" letter-spacing="0.09em" opacity="0.65">NORTH PADDOCK</text>
+            <text x="315" y="91" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="8" fill="#405e42" font-weight="500" letter-spacing="0.09em" opacity="0.65">TRAINING FIELD</text>
+            <text x="470" y="97" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="8" fill="#3a5a47" font-weight="500" letter-spacing="0.09em" opacity="0.65">EAST PADDOCK</text>
+            <text x="113" y="236" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="8" fill="#7a5a3a" font-weight="500" letter-spacing="0.09em" opacity="0.65">MARE &amp; FOAL</text>
+            <text x="390" y="237" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="8" fill="#3a5a47" font-weight="500" letter-spacing="0.09em" opacity="0.65">SOUTH MEADOW</text>
+          </svg>
+
+          <div class="field-tooltip" id="fieldTooltip">
+            <div class="tt-name" id="ttName"></div>
+            <div class="tt-row"><span>Type</span><span id="ttType"></span></div>
+            <div class="tt-row"><span>Horses</span><span id="ttHorses"></span></div>
+            <div class="tt-row"><span>Area</span><span id="ttArea"></span></div>
+          </div>
+        </div>
+
+        <div class="map-legend">
+          <span class="legend-tag">Key</span>
+          <div class="legend-item"><div class="leg-dot" style="background:#3e5e4a"></div>Horse</div>
+          <div class="legend-item"><div class="leg-dot" style="background:#7d5e3c"></div>Mare / Foal</div>
+          <div class="legend-item"><div class="leg-gate"></div>Gate</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BILLING & OWNERSHIP -->
+<section class="billing" id="billing">
+  <div class="container">
+    <div style="text-align:center; margin-bottom:64px;">
+      <div class="section-label reveal" style="justify-content:center;">Invoicing &amp; ownership</div>
+      <h2 class="section-title reveal reveal-delay-1" style="margin:0 auto 16px; text-align:center; max-width:600px;">From ownership splits to automatic invoices</h2>
+      <p class="section-sub reveal reveal-delay-2" style="margin:0 auto; text-align:center;">Handle the complexity behind multi-owner horses, ad-hoc charges, and monthly billing — without spreadsheets.</p>
+    </div>
+
+    <div class="billing-grid">
+
+      <div class="billing-card reveal-left">
+        <span class="billing-step-num">01</span>
+        <div class="billing-icon">
+          <svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg>
+        </div>
+        <h3>Flexible ownership</h3>
+        <p>Assign one or multiple owners per horse with configurable percentage splits. Costs and invoices are divided automatically.</p>
+      </div>
+
+      <div class="billing-card reveal reveal-delay-2">
+        <span class="billing-step-num">02</span>
+        <div class="billing-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+        <h3>Additional charges</h3>
+        <p>Log one-off charges like vet bills, farrier visits, yearling prep fees, or transport. Attach them to a horse or owner and they roll into the next invoice.</p>
+      </div>
+
+      <div class="billing-card reveal-right reveal-delay-4">
+        <span class="billing-step-num">03</span>
+        <div class="billing-icon">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        </div>
+        <h3>Automatic invoicing</h3>
+        <p>Generate monthly invoices from livery type, duration, ownership split, and extras. Send via email, sync to Xero or QuickBooks, or export as PDF. No double entry.</p>
+      </div>
+    </div>
+
+    <div class="invoice-preview reveal-scale" style="margin-top:48px;">
+      <div class="invoice-card">
+        <div class="invoice-card-header">
+          <span class="invoice-card-title">March invoices</span>
+          <span class="invoice-card-total">£4,280</span>
+        </div>
+        <div class="invoice-card-row">
+          <span class="invoice-card-id">INV-2026-0042</span>
+          <span class="invoice-card-amount">£310.00</span>
+          <span class="invoice-card-status invoice-paid">Paid</span>
+        </div>
+        <div class="invoice-card-row">
+          <span class="invoice-card-id">INV-2026-0043</span>
+          <span class="invoice-card-amount">£744.00</span>
+          <span class="invoice-card-status invoice-pending">Pending</span>
+        </div>
+        <div class="invoice-card-row">
+          <span class="invoice-card-id">INV-2026-0038</span>
+          <span class="invoice-card-amount">£155.00</span>
+          <span class="invoice-card-status invoice-overdue">Overdue</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+<section class="contact" id="contact">
+  <div class="container" style="text-align:center; max-width:640px;">
+    <div class="section-label reveal" style="justify-content:center;">Get in touch</div>
+    <h2 class="cta-headline reveal reveal-delay-1">Ready to run your <span class="typewriter-slot"><span class="typewriter-text" id="typewriterText">yard</span><span class="typewriter-cursor" id="typewriterCursor"></span></span> properly?</h2>
+    <p class="cta-sub reveal reveal-delay-2">Tell us about your operation and we'll walk you through the platform.</p>
+
+    <div class="contact-form-card reveal reveal-delay-3" id="contactFormCard">
+      <div class="cform-row cform-row-grid">
+        <div>
+          <label class="cform-label">Name</label>
+          <input type="text" class="cform-input" id="cf_name" placeholder="Jane Smith" required>
+        </div>
+        <div>
+          <label class="cform-label">Email</label>
+          <input type="email" class="cform-input" id="cf_email" placeholder="jane@example.com" required>
+        </div>
+      </div>
+      <div class="cform-row">
+        <label class="cform-label">Yard or stud name</label>
+        <input type="text" class="cform-input" id="cf_yard" placeholder="Riverside Farm">
+      </div>
+      <div class="cform-row">
+        <label class="cform-label">Tell us about your operation</label>
+        <textarea class="cform-textarea" id="cf_message" placeholder="Number of sites, horses managed, what's not working..."></textarea>
+      </div>
+      <button type="button" class="btn-cta cform-submit" id="cfSubmitBtn" style="width:100%;">Send message</button>
+      <p class="cform-note">We'll respond within one working day.</p>
+    </div>
+
+    <div class="cform-success" id="contactSuccess">
+      <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="var(--sage)" stroke-width="1.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      <h3>Message sent</h3>
+      <p>We'll review your details and get back to you within one working day.</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <div class="footer-top">
+      <div>
+        <div class="footer-brand">
+          <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M17 3.5C17 3.5 5 3.5 5 14C5 24.5 17 24.5 17 24.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>
+            <line x1="14" y1="9.5" x2="25" y2="9.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.6"/>
+            <line x1="14" y1="14" x2="25" y2="14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.6"/>
+            <line x1="14" y1="18.5" x2="25" y2="18.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.6"/>
+          </svg>
+          CGate
+        </div>
+        <p class="footer-tagline">Equine livery management for professional yards and studs.</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span class="footer-copy">&copy; 2026 CGate. All rights reserved.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // ── Scroll nav ──
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 60);
+  });
+
+  // ── Scroll reveal ──
+  const reveals = document.querySelectorAll('.reveal, .reveal-scale, .reveal-left, .reveal-right, .step');
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        revealObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+  reveals.forEach(el => revealObserver.observe(el));
+
+  // ── Counter animation ──
+  const counters = document.querySelectorAll('.stat-number[data-count]');
+  const counterObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const el = entry.target;
+        const target = parseFloat(el.dataset.count);
+        const prefix = el.dataset.prefix || '';
+        const suffix = el.dataset.suffix || '';
+        const decimal = parseInt(el.dataset.decimal) || 0;
+        const formatK = el.dataset.format === 'k';
+        const duration = 2000;
+        const start = performance.now();
+
+        function update(now) {
+          const elapsed = now - start;
+          const progress = Math.min(elapsed / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 4);
+          let current = target * eased;
+
+          if (formatK) {
+            el.textContent = prefix + Math.round(current / 1000) + 'k+';
+          } else if (decimal > 0) {
+            el.textContent = prefix + current.toFixed(decimal) + suffix;
+          } else {
+            el.textContent = prefix + Math.round(current).toLocaleString() + suffix;
+          }
+
+          if (progress < 1) requestAnimationFrame(update);
+        }
+        requestAnimationFrame(update);
+        counterObserver.unobserve(el);
+      }
+    });
+  }, { threshold: 0.5 });
+  counters.forEach(el => counterObserver.observe(el));
+
+  // ── Smooth scroll for anchor links ──
+  document.querySelectorAll('a[href^="#"]').forEach(link => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      const target = document.querySelector(link.getAttribute('href'));
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+
+
+
+
+
+  // ── Word rotators (all 3 lines simultaneously) ──
+  (function() {
+    const rotators = document.querySelectorAll('.rotator');
+    if (!rotators.length) return;
+    const state = [];
+    rotators.forEach(rotator => {
+      const words = rotator.querySelectorAll('.rotator-word');
+      if (!words.length) return;
+      let maxW = 0;
+      words.forEach(w => {
+        w.style.position = 'static';
+        w.style.visibility = 'hidden';
+        w.style.opacity = '1';
+        const rect = w.getBoundingClientRect();
+        if (rect.width > maxW) maxW = rect.width;
+        w.style.position = '';
+        w.style.visibility = '';
+        w.style.opacity = '';
+      });
+      rotator.style.width = Math.ceil(maxW) + 'px';
+      words[0].classList.add('active');
+      state.push({ words, current: 0 });
+    });
+    setInterval(() => {
+      state.forEach(s => {
+        const prev = s.current;
+        s.current = (s.current + 1) % s.words.length;
+        s.words[prev].classList.remove('active');
+        s.words[prev].classList.add('exit');
+        s.words[s.current].classList.add('active');
+        setTimeout(() => { s.words[prev].classList.remove('exit'); }, 420);
+      });
+    }, 2500);
+  })();
+
+  // ── Field map interactions ──
+  (function() {
+    var FIELDS = [
+      { id: 0, name: 'North Paddock',  type: 'Grass Livery',  horses: 7,  area: '2.4 acres', warm: false },
+      { id: 1, name: 'Training Field', type: 'Premium Grass', horses: 5,  area: '1.4 acres', warm: false },
+      { id: 2, name: 'East Paddock',   type: 'Grass Livery',  horses: 4,  area: '3.8 acres', warm: false },
+      { id: 3, name: 'Mare & Foal',    type: 'Mare and Foal', horses: 6,  area: '1.8 acres', warm: true  },
+      { id: 4, name: 'South Meadow',   type: 'Horse Grazing', horses: 12, area: '3.2 acres', warm: false },
+    ];
+    var mapArea = document.getElementById('mapArea');
+    var tooltip = document.getElementById('fieldTooltip');
+    if (!mapArea || !tooltip) return;
+    var activeId = null;
+
+    FIELDS.forEach(function(field) {
+      var el = document.getElementById('fb-' + field.id);
+      if (!el) return;
+      el.addEventListener('mouseenter', function() { activate(field); });
+      el.addEventListener('mouseleave', deactivateAll);
+    });
+
+    mapArea.addEventListener('mousemove', function(evt) {
+      if (activeId === null) return;
+      var r = mapArea.getBoundingClientRect();
+      tooltip.style.left = (evt.clientX - r.left) + 'px';
+      tooltip.style.top  = (evt.clientY - r.top)  + 'px';
+    });
+    mapArea.addEventListener('mouseleave', deactivateAll);
+
+    function activate(field) {
+      if (activeId === field.id) return;
+      deactivateAll();
+      activeId = field.id;
+      document.getElementById('fh-' + field.id).classList.add('active');
+      document.getElementById('gb-' + field.id).classList.add('active');
+      document.getElementById('horses-' + field.id).classList.add('active');
+      var ttName = document.getElementById('ttName');
+      ttName.textContent = field.name;
+      ttName.className = 'tt-name' + (field.warm ? ' warm' : '');
+      document.getElementById('ttType').textContent = field.type;
+      document.getElementById('ttHorses').textContent = field.horses;
+      document.getElementById('ttArea').textContent = field.area;
+      tooltip.classList.add('visible');
+    }
+
+    function deactivateAll() {
+      if (activeId === null) return;
+      var id = activeId;
+      activeId = null;
+      document.getElementById('fh-' + id).classList.remove('active');
+      document.getElementById('gb-' + id).classList.remove('active');
+      document.getElementById('horses-' + id).classList.remove('active');
+      tooltip.classList.remove('visible');
+    }
+  })();
+
+  // ── EmailJS contact form ──
+  (function() {
+    emailjs.init("owuiG0hkVVFcjDSP-");
+
+    var btn = document.getElementById('cfSubmitBtn');
+    var formCard = document.getElementById('contactFormCard');
+    var successEl = document.getElementById('contactSuccess');
+    if (!btn || !formCard || !successEl) return;
+
+    btn.addEventListener('click', function() {
+      var name = document.getElementById('cf_name').value.trim();
+      var email = document.getElementById('cf_email').value.trim();
+      var yard = document.getElementById('cf_yard').value.trim();
+      var message = document.getElementById('cf_message').value.trim();
+
+      if (!name || !email) {
+        // Highlight empty required fields
+        if (!name) document.getElementById('cf_name').style.borderColor = '#C0392B';
+        if (!email) document.getElementById('cf_email').style.borderColor = '#C0392B';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+
+      emailjs.send('service_sp5ge9l', 'template_8fbre99', {
+        from_name: name,
+        from_email: email,
+        yard: yard,
+        message: message
+      }).then(function() {
+        formCard.style.display = 'none';
+        successEl.classList.add('active');
+      }, function(error) {
+        btn.disabled = false;
+        btn.textContent = 'Send message';
+        console.error('EmailJS error:', error);
+        // Fallback: open mailto
+        window.location.href = 'mailto:hello@cgate.io?subject=CGate enquiry from ' + encodeURIComponent(name) + '&body=' + encodeURIComponent(message);
+      });
+    });
+
+    // Clear red borders on input
+    ['cf_name', 'cf_email'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('input', function() { el.style.borderColor = ''; });
+    });
+  })();
+
+  // ── CTA typewriter ──
+  (function() {
+    var el = document.getElementById('typewriterText');
+    var cursor = document.getElementById('typewriterCursor');
+    if (!el || !cursor) return;
+    var words = ['yard', 'stud', 'stable', 'business'];
+    var wordIndex = 0;
+    var typeSpeed = 80;
+    var holdTime = 2500;
+
+    function eraseWord(cb) {
+      cursor.classList.remove('hidden');
+      var text = el.textContent;
+      if (text.length === 0) { cb(); return; }
+      el.textContent = text.slice(0, -1);
+      setTimeout(function() { eraseWord(cb); }, typeSpeed);
+    }
+    function typeWord(word, i, cb) {
+      cursor.classList.remove('hidden');
+      if (i > word.length) { cb(); return; }
+      el.textContent = word.slice(0, i);
+      setTimeout(function() { typeWord(word, i + 1, cb); }, typeSpeed);
+    }
+    function cycle() {
+      cursor.classList.add('hidden');
+      setTimeout(function() {
+        eraseWord(function() {
+          wordIndex = (wordIndex + 1) % words.length;
+          typeWord(words[wordIndex], 1, function() { cycle(); });
+        });
+      }, holdTime);
+    }
+    cycle();
+  })();
+
+</script>
+</body>
+</html>
